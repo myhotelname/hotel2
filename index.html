@@ -21,7 +21,7 @@ input{font:inherit;width:100%;padding:10px;border:1px solid var(--bd);border-rad
 .x{border:none;background:none;color:var(--bad);padding:4px 8px}
 .hide{display:none}.two{display:grid;grid-template-columns:2fr 1fr;gap:8px}
 </style></head><body>
-<h1>🍽️ EDEN HOMELY FOOD</h1>
+<h1>🍽️ Eden Homely Food</h1>
 <input type="date" id="date">
 <div class="tabs"><button data-t="o" class="on">Orders</button><button data-t="e">Expenses</button><button data-t="s">Day Summary</button></div>
 
@@ -69,7 +69,7 @@ function drawItems(){
  $("ot").textContent=rs(ctotal(cur));updSplit();
 }
 $("items").onclick=function(e){var b=e.target.closest("button");if(!b)return;var k=b.dataset.k;cur[k]=Math.max(0,cur[k]+Number(b.dataset.d));drawItems()};
-$("save").onclick=function(){var t=ctotal(cur);if(!t)return;var ca=pay==="cash"?t:pay==="upi"?0:Math.min(t,Math.max(0,Number($("spc").value)||0));if(pay==="split"&&!$("spc").value){$("spu").textContent="Enter the cash part first";return}var n=new Date();day().o.push({id:Date.now(),t:n.toTimeString().slice(0,5),dosa:cur.dosa||0,idli:cur.idli||0,porotta:cur.porotta||0,chicken:cur.chicken||0,q:JSON.parse(JSON.stringify(cur)),pay:pay,cashAmt:ca,upiAmt:t-ca,total:t});sheetOrder(day().o[day().o.length-1]);cur=zero();setPay("cash");save();drawAll()};
+$("save").onclick=function(){var t=ctotal(cur);if(!t)return;var ca=pay==="cash"?t:pay==="upi"?0:Math.min(t,Math.max(0,Number($("spc").value)||0));if(pay==="split"&&!$("spc").value){$("spu").textContent="Enter the cash part first";return}var n=new Date();day().o.push({id:Date.now(),t:n.toTimeString().slice(0,5),dosa:cur.dosa||0,idli:cur.idli||0,porotta:cur.porotta||0,chicken:cur.chicken||0,q:JSON.parse(JSON.stringify(cur)),amt:amtNow(),pay:pay,cashAmt:ca,upiAmt:t-ca,total:t});sheetOrder(day().o[day().o.length-1]);cur=zero();setPay("cash");save();drawAll()};
 function drawOrders(){var o=day().o;
  $("olist").innerHTML=o.length?o.slice().reverse().map(function(x,i){
   var p=[];if(x.dosa)p.push(x.dosa+" dosa");if(x.idli)p.push(x.idli+" idli");if(x.porotta)p.push(x.porotta+" porotta");D.extra.forEach(function(e){var n=(x.q||{})[e.id];if(n)p.push(n+(e.w?" g ":" ")+esc(e.name))});if(x.chicken)p.push(x.chicken+" g chicken");
@@ -83,13 +83,13 @@ $("elist").onclick=function(e){var b=e.target.closest("button");if(!b)return;var
 function drawSum(){var d=day(),c={dosa:0,idli:0,porotta:0,chicken:0},sales=0,upi=0;
  d.o.forEach(function(x){c.dosa+=x.dosa;c.idli+=x.idli;upi+=(x.upiAmt!==undefined?x.upiAmt:(x.pay==="upi"?x.total:0));c.porotta+=(x.porotta||0);c.chicken+=x.chicken;sales+=x.total});
  var ex=0,till=0,ux=0;d.e.forEach(function(x){ex+=x.a;if(x.till)till+=x.a;if(x.src==="upi")ux+=x.a});
- var xr=extraRows(d);var exp=sales-upi-till,cnt=d.cash===""?null:Number(d.cash),diff=cnt===null?null:cnt-exp;
+ var xr=extraRows(d);var A=amts(d);var exp=sales-upi-till,cnt=d.cash===""?null:Number(d.cash),diff=cnt===null?null:cnt-exp;
  $("sum").innerHTML=
  '<div class="row"><span>Orders</span><b>'+d.o.length+'</b></div>'+
- '<div class="row"><span>Dosa</span><span>'+c.dosa+' × '+rs(D.prices.dosa)+' = <b>'+rs(price("dosa",c.dosa))+'</b></span></div>'+
- '<div class="row"><span>Idli</span><span>'+c.idli+' × '+rs(D.prices.idli)+' = <b>'+rs(price("idli",c.idli))+'</b></span></div>'+
- '<div class="row"><span>Porotta</span><span>'+c.porotta+' × '+rs(D.prices.porotta)+' = <b>'+rs(price("porotta",c.porotta))+'</b></span></div>'+
- xr+'<div class="row"><span>Chicken</span><span>'+c.chicken+' g = <b>'+rs(price("chicken",c.chicken))+'</b></span></div><hr>'+
+ '<div class="row"><span>Dosa</span><span>'+c.dosa+' pcs = <b>'+rs(A.dosa)+'</b></span></div>'+
+ '<div class="row"><span>Idli</span><span>'+c.idli+' pcs = <b>'+rs(A.idli)+'</b></span></div>'+
+ '<div class="row"><span>Porotta</span><span>'+c.porotta+' pcs = <b>'+rs(A.porotta)+'</b></span></div>'+
+ xr+'<div class="row"><span>Chicken</span><span>'+c.chicken+' g = <b>'+rs(A.chicken)+'</b></span></div><hr>'+
  '<div class="row"><span>Total sales</span><span class="tot">'+rs(sales)+'</span></div>'+
  '<div class="row"><span>💵 Cash sales</span><b>'+rs(sales-upi)+'</b></div>'+
  '<div class="row"><span>📱 UPI sales</span><b>'+rs(upi)+'</b></div>'+
@@ -113,7 +113,7 @@ $("date").onchange=drawAll;
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function zero(){var z={};for(var k in NAMES)z[k]=0;return z}
 function regExtra(){D.extra=D.extra||[];D.hidden=D.hidden||{};Object.keys(D.hidden).forEach(function(k){if(D.hidden[k]){delete NAMES[k];delete cur[k]}});D.extra.forEach(function(e){W[e.id]=!!e.w;if(!e.hide){NAMES[e.id]=esc(e.name)+(e.w?" (per 100 g)":" (each)");cur[e.id]=cur[e.id]||0}})}
-function extraRows(d){return D.extra.map(function(e){var n=0;d.o.forEach(function(x){n+=(x.q||{})[e.id]||0});if(!n&&e.hide)return"";return '<div class="row"><span>'+esc(e.name)+'</span><span>'+n+(e.w?' g':' × '+rs(D.prices[e.id]))+' = <b>'+rs(price(e.id,n))+'</b></span></div>'}).join("")}
+function extraRows(d){return D.extra.map(function(e){var n=0,a=0;d.o.forEach(function(x){var q=(x.q||{})[e.id]||0;n+=q;a+=(x.amt&&x.amt[e.id]!==undefined)?x.amt[e.id]:price(e.id,q)});if(!n&&e.hide)return"";return '<div class="row"><span>'+esc(e.name)+'</span><span>'+n+(e.w?' g':' pcs')+' = <b>'+rs(a)+'</b></span></div>'}).join("")}
 $("xadd").onclick=function(){var n=$("xn").value.trim(),p=Number($("xp").value);if(!n||!p)return;var e={id:"x"+Date.now(),name:n,w:$("xw").value==="w"};D.extra.push(e);D.prices[e.id]=p;$("xn").value="";$("xp").value="";regExtra();save();drawPrices();drawAll()};
 $("prices").onclick=function(e){var b=e.target.closest("button");if(!b||!b.dataset.rm)return;var k=b.dataset.rm;D.extra.forEach(function(x){if(x.id===k)x.hide=true});if(k.charAt(0)!=="x")D.hidden[k]=true;delete NAMES[k];delete cur[k];save();drawPrices();drawAll()};
 $("pm").insertAdjacentHTML("beforeend",'<button data-m="split" style="flex:1">➗ Split</button>');
@@ -133,6 +133,8 @@ $("ssave").onclick=function(){var u=$("surl").value.trim();if(u&&u.indexOf("http
 $("ssum").onclick=function(){sendSummary($("date").value);stat()};
 $("sall").onclick=function(){Object.keys(D.days).forEach(function(k){var d=D.days[k];d.o.forEach(function(x){sheetOrder(x,k)});d.e.forEach(function(x){sheetExp(x,k)});sendSummary(k)});stat()};
 window.addEventListener("online",flush);
+function amtNow(){var o={};for(var k in NAMES)o[k]=price(k,cur[k]||0);return o}
+function amts(d){var A={dosa:0,idli:0,porotta:0,chicken:0};d.o.forEach(function(x){["dosa","idli","porotta","chicken"].forEach(function(k){A[k]+=(x.amt&&x.amt[k]!==undefined)?x.amt[k]:price(k,x[k]||0)})});return A}
 function skipDay(k){var d=D.days[k];if(!d)return;D.skip=D.skip||{};d.o.concat(d.e).forEach(function(x){D.skip[x.id]=1})}
 function loadSheet(silent){
  if(!D.sheetUrl){if(!silent)$("sst").textContent="Save the sheet link first.";return}
