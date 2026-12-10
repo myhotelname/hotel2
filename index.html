@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Hotel Daily Tracker</title>
+<meta name="claude:search" content="A daily sales and expense tracker for a small hotel selling dosa, idli and chicken pakoda. Staff tap items to record each order, log purchases and expenses, and see an end-of-day summary that matches sales against cash in hand. Simple mobile-friendly billing and cash book app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf7f2;--card:#fff;--tx:#1f1b16;--mut:#7a7165;--ac:#c2410c;--ac2:#fff;--bd:#e6dfd3;--ok:#15803d;--bad:#b91c1c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1714;--card:#262220;--tx:#f3ede4;--mut:#a69d90;--ac:#f97316;--ac2:#1a1714;--bd:#3a342f;--ok:#4ade80;--bad:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1714;--card:#262220;--tx:#f3ede4;--mut:#a69d90;--ac:#f97316;--ac2:#1a1714;--bd:#3a342f;--ok:#4ade80;--bad:#f87171;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;max-width:520px;margin:0 auto;padding:12px}
+h1{font-size:20px;margin:4px 0 10px}h2{font-size:16px;margin:14px 0 6px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0}
+.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1}
+button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:10px 12px}
+button.on,button.pri{background:var(--ac);color:var(--ac2);border-color:var(--ac);font-weight:600}
+button.pri{width:100%;margin-top:8px;padding:13px}
+.q{display:flex;align-items:center;gap:10px}.q button{width:42px;height:42px;font-size:20px;padding:0}.q b{min-width:46px;text-align:center}
+input{font:inherit;width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+.mut{color:var(--mut);font-size:14px}.tot{font-size:22px;font-weight:700}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.x{border:none;background:none;color:var(--bad);padding:4px 8px}
+.hide{display:none}.two{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+</style></head><body>
+<h1>🍽️ Hotel Daily Tracker</h1>
+<input type="date" id="date">
+<div class="tabs"><button data-t="o" class="on">Orders</button><button data-t="e">Expenses</button><button data-t="s">Day Summary</button></div>
+
+<div id="o">
+ <div class="card" id="items"></div>
+ <div id="pm" style="display:flex;gap:6px;margin:8px 0"><button data-m="cash" class="on" style="flex:1">💵 Cash</button><button data-m="upi" style="flex:1">📱 UPI</button></div>
+ <div id="sp" class="hide"><div class="row"><span>Paid in cash (₹)</span><input id="spc" type="number" inputmode="decimal" style="width:110px"></div><div class="mut" id="spu"></div></div>
+ <div class="row"><span>Order total</span><span class="tot" id="ot">₹0</span></div>
+ <button class="pri" id="save">Save order</button>
+ <h2>Today’s orders</h2><div class="card" id="olist"></div>
+ <details class="card"><summary>Change prices / add new item</summary><div id="prices"></div><div id="removed"></div><h2>Add new item</h2><input id="xn" placeholder="Item name (tea, beef curry…)"><div class="two" style="margin-top:6px"><input id="xp" type="number" inputmode="decimal" placeholder="Price ₹"><select id="xw" style="font:inherit;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)"><option value="e">each</option><option value="w">per 100 g</option></select></div><button class="pri" id="xadd">Add item</button></details>
+</div>
+
+<div id="e" class="hide">
+ <div class="card">
+  <div class="two"><input id="en" placeholder="What bought? (rice, oil, chicken…)"><input id="ea" type="number" inputmode="decimal" placeholder="₹"></div>
+  <div class="row mut"><span>Paid from</span><select id="ef" style="font:inherit;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)"><option value="cash">💵 Till cash</option><option value="upi">📱 UPI</option><option value="own">Own pocket</option></select></div>
+  <button class="pri" id="eadd">Add expense</button>
+ </div>
+ <h2>Today’s expenses</h2><div class="card" id="elist"></div>
+</div>
+
+<div id="s" class="hide"><div class="card" id="sum"></div><div class="card"><h2 style="margin-top:0">Backup</h2><div class="mut">Save a backup every night and send it to yourself on WhatsApp or email. If the phone is lost, restore it on any phone.</div><div class="two" style="grid-template-columns:1fr 1fr;margin-top:8px"><button id="bdl">Save backup file</button><button id="bcp">Copy backup text</button></div><div class="mut" id="bmsg" style="margin-top:6px"></div><h2>Restore</h2><input type="file" id="bfile" accept=".json,application/json"><textarea id="btxt" rows="3" placeholder="or paste backup text here" style="width:100%;margin:6px 0;font:inherit;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)"></textarea><button id="bres" style="width:100%">Restore from backup</button><div class="mut" style="margin-top:6px">Restoring replaces everything on this phone.</div></div>
+<div class="card"><h2 style="margin-top:0">Google Sheet backup</h2><div class="mut">Every order and expense is sent to your Google Sheet automatically, and the day’s summary updates itself.</div><input id="surl" placeholder="Paste the Web app link here" style="margin-top:8px"><div class="two" style="grid-template-columns:1fr 1fr;margin-top:8px"><button id="ssave">Save link</button><button id="ssum">Send day summary</button></div><button id="sall" style="width:100%;margin-top:8px">Send all existing entries</button><button id="sload" style="width:100%;margin-top:8px">Load from sheet (entries from other phones)</button><div class="mut" id="sst" style="margin-top:6px"></div></div>
+<div class="card"><div class="mut">Clearing cannot be undone.</div><div class="two" style="grid-template-columns:1fr 1fr"><button id="clr">Clear this day’s data</button><button id="clrall">Clear ALL data</button></div></div></div>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var P={dosa:25,idli:10,porotta:10,chicken:50};var W={chicken:true};
+var NAMES={dosa:"Dosa (each)",idli:"Idli (each)",porotta:"Porotta (each)",chicken:"Chicken pakoda (per 100 g)"};
+var D={days:{},prices:P};
+try{var s=localStorage.getItem("hotel-v1");if(s){D=JSON.parse(s);D.prices=D.prices||P;if(D.prices.porotta===undefined)D.prices.porotta=P.porotta}}catch(e){}
+function save(){try{localStorage.setItem("hotel-v1",JSON.stringify(D))}catch(e){}}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+$("date").value=today();
+function day(){var k=$("date").value;return D.days[k]=D.days[k]||{o:[],e:[],cash:""}}
+var cur={dosa:0,idli:0,porotta:0,chicken:0};
+function price(k,q){return W[k]?Math.round(q/100*D.prices[k]):q*D.prices[k]}
+function ctotal(c){var t=0;for(var k in NAMES)t+=price(k,c[k]||0);return t}
+function rs(n){return "₹"+Math.round(n).toLocaleString("en-IN")}
+function drawItems(){
+ $("items").innerHTML=Object.keys(NAMES).map(function(k){
+  var step=W[k]?50:1,unit=W[k]?" g":"";
+  return '<div class="row"><div>'+NAMES[k]+'<div class="mut">'+rs(D.prices[k])+'</div></div><div class="q"><button data-k="'+k+'" data-d="-'+step+'">−</button><b>'+cur[k]+unit+'</b><button data-k="'+k+'" data-d="'+step+'">+</button></div></div>'}).join("");
+ $("ot").textContent=rs(ctotal(cur));updSplit();
+}
+$("items").onclick=function(e){var b=e.target.closest("button");if(!b)return;var k=b.dataset.k;cur[k]=Math.max(0,cur[k]+Number(b.dataset.d));drawItems()};
+$("save").onclick=function(){var t=ctotal(cur);if(!t)return;var ca=pay==="cash"?t:pay==="upi"?0:Math.min(t,Math.max(0,Number($("spc").value)||0));if(pay==="split"&&!$("spc").value){$("spu").textContent="Enter the cash part first";return}var n=new Date();day().o.push({id:Date.now(),t:n.toTimeString().slice(0,5),dosa:cur.dosa||0,idli:cur.idli||0,porotta:cur.porotta||0,chicken:cur.chicken||0,q:JSON.parse(JSON.stringify(cur)),pay:pay,cashAmt:ca,upiAmt:t-ca,total:t});sheetOrder(day().o[day().o.length-1]);cur=zero();setPay("cash");save();drawAll()};
+function drawOrders(){var o=day().o;
+ $("olist").innerHTML=o.length?o.slice().reverse().map(function(x,i){
+  var p=[];if(x.dosa)p.push(x.dosa+" dosa");if(x.idli)p.push(x.idli+" idli");if(x.porotta)p.push(x.porotta+" porotta");D.extra.forEach(function(e){var n=(x.q||{})[e.id];if(n)p.push(n+(e.w?" g ":" ")+esc(e.name))});if(x.chicken)p.push(x.chicken+" g chicken");
+  return '<div class="row"><div><b>#'+(o.length-i)+'</b> <span class="mut">'+x.t+' · '+(x.pay==="upi"?"UPI":x.pay==="split"?"Cash "+rs(x.cashAmt)+" + UPI "+rs(x.upiAmt):"Cash")+'</span><div class="mut">'+p.join(", ")+'</div></div><div><b>'+rs(x.total)+'</b><button class="x" data-id="'+x.id+'">✕</button></div></div>'}).join(""):'<span class="mut">No orders yet.</span>'}
+$("olist").onclick=function(e){var b=e.target.closest("button");if(!b||!confirmDel())return;var d=day();d.o=d.o.filter(function(x){return String(x.id)!==b.dataset.id});sheetDel("Orders",b.dataset.id);save();drawAll()};
+function confirmDel(){return true}
+$("eadd").onclick=function(){var n=$("en").value.trim(),a=Number($("ea").value);if(!n||!a)return;day().e.push({id:Date.now(),n:n,a:a,src:$("ef").value,till:$("ef").value==="cash"});sheetExp(day().e[day().e.length-1]);$("en").value="";$("ea").value="";save();drawAll()};
+function drawExp(){var e=day().e;
+ $("elist").innerHTML=e.length?e.map(function(x){return '<div class="row"><div>'+x.n.replace(/</g,"&lt;")+'<div class="mut">'+(x.src==="upi"?"paid by UPI":x.src==="own"?"own pocket":x.till?"from till":"paid separately")+'</div></div><div><b>'+rs(x.a)+'</b><button class="x" data-id="'+x.id+'">✕</button></div></div>'}).join(""):'<span class="mut">No expenses yet.</span>'}
+$("elist").onclick=function(e){var b=e.target.closest("button");if(!b)return;var d=day();d.e=d.e.filter(function(x){return String(x.id)!==b.dataset.id});sheetDel("Expenses",b.dataset.id);save();drawAll()};
+function drawSum(){var d=day(),c={dosa:0,idli:0,porotta:0,chicken:0},sales=0,upi=0;
+ d.o.forEach(function(x){c.dosa+=x.dosa;c.idli+=x.idli;upi+=(x.upiAmt!==undefined?x.upiAmt:(x.pay==="upi"?x.total:0));c.porotta+=(x.porotta||0);c.chicken+=x.chicken;sales+=x.total});
+ var ex=0,till=0,ux=0;d.e.forEach(function(x){ex+=x.a;if(x.till)till+=x.a;if(x.src==="upi")ux+=x.a});
+ var xr=extraRows(d);var exp=sales-upi-till,cnt=d.cash===""?null:Number(d.cash),diff=cnt===null?null:cnt-exp;
+ $("sum").innerHTML=
+ '<div class="row"><span>Orders</span><b>'+d.o.length+'</b></div>'+
+ '<div class="row"><span>Dosa</span><span>'+c.dosa+' × '+rs(D.prices.dosa)+' = <b>'+rs(price("dosa",c.dosa))+'</b></span></div>'+
+ '<div class="row"><span>Idli</span><span>'+c.idli+' × '+rs(D.prices.idli)+' = <b>'+rs(price("idli",c.idli))+'</b></span></div>'+
+ '<div class="row"><span>Porotta</span><span>'+c.porotta+' × '+rs(D.prices.porotta)+' = <b>'+rs(price("porotta",c.porotta))+'</b></span></div>'+
+ xr+'<div class="row"><span>Chicken</span><span>'+c.chicken+' g = <b>'+rs(price("chicken",c.chicken))+'</b></span></div><hr>'+
+ '<div class="row"><span>Total sales</span><span class="tot">'+rs(sales)+'</span></div>'+
+ '<div class="row"><span>💵 Cash sales</span><b>'+rs(sales-upi)+'</b></div>'+
+ '<div class="row"><span>📱 UPI sales</span><b>'+rs(upi)+'</b></div>'+
+ '<div class="row"><span>Total expenses</span><b>'+rs(ex)+'</b></div>'+
+ '<div class="row"><span> of which paid by UPI</span><b>'+rs(ux)+'</b></div>'+
+ '<div class="row"><span>UPI balance<br><span class="mut">UPI sales − UPI expenses</span></span><b>'+rs(upi-ux)+'</b></div>'+
+ '<div class="row"><span>Profit (sales − expenses)</span><b class="'+(sales-ex>=0?"ok":"bad")+'">'+rs(sales-ex)+'</b></div><hr>'+
+ '<div class="row"><span>Cash expected in till<br><span class="mut">cash sales − expenses paid from till</span></span><b>'+rs(exp)+'</b></div>'+
+ '<div class="mut">Cash actually counted (₹)</div><input id="cash" type="number" inputmode="decimal" value="'+(d.cash)+'" placeholder="Count the cash and enter">'+
+ (diff===null?'':'<div class="row"><span>Difference</span><b class="'+(diff===0?"ok":"bad")+'">'+(diff===0?"✓ Matches":(diff>0?"Extra ":"Short ")+rs(Math.abs(diff)))+'</b></div>');
+ var HN={dosa:"Dosa",idli:"Idli",porotta:"Porotta",chicken:"Chicken"};Object.keys(HN).forEach(function(k){if(!D.hidden[k])return;var cnt=0;d.o.forEach(function(x){cnt+=x[k]||0});if(cnt)return;[].forEach.call($("sum").querySelectorAll(".row"),function(r){var s=r.firstChild;if(s&&s.textContent===HN[k])r.remove()})});
+ var ci=$("cash");ci.oninput=function(){day().cash=ci.value;save()};ci.onchange=function(){drawSum();sendSummary($("date").value)};
+}
+function drawPrices(){$("prices").innerHTML=Object.keys(NAMES).map(function(k){return '<div class="row"><span>'+NAMES[k]+'</span><span><input type="number" style="width:90px" data-k="'+k+'" value="'+D.prices[k]+'">'+'<button class="x" data-rm="'+k+'">✕</button>'+'</span></div>'}).join("");drawBack()}
+$("prices").onchange=function(e){var k=e.target.dataset.k;if(k){D.prices[k]=Number(e.target.value)||0;save();drawAll()}};
+function drawAll(){drawItems();drawOrders();drawExp();drawSum()}
+document.querySelector(".tabs").onclick=function(e){var b=e.target.closest("button");if(!b)return;
+ document.querySelectorAll(".tabs button").forEach(function(x){x.classList.toggle("on",x===b)});
+ ["o","e","s"].forEach(function(i){$(i).classList.toggle("hide",i!==b.dataset.t)});if(b.dataset.t==="s")drawSum()};
+$("date").onchange=drawAll;
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function zero(){var z={};for(var k in NAMES)z[k]=0;return z}
+function regExtra(){D.extra=D.extra||[];D.hidden=D.hidden||{};Object.keys(D.hidden).forEach(function(k){if(D.hidden[k]){delete NAMES[k];delete cur[k]}});D.extra.forEach(function(e){W[e.id]=!!e.w;if(!e.hide){NAMES[e.id]=esc(e.name)+(e.w?" (per 100 g)":" (each)");cur[e.id]=cur[e.id]||0}})}
+function extraRows(d){return D.extra.map(function(e){var n=0;d.o.forEach(function(x){n+=(x.q||{})[e.id]||0});if(!n&&e.hide)return"";return '<div class="row"><span>'+esc(e.name)+'</span><span>'+n+(e.w?' g':' × '+rs(D.prices[e.id]))+' = <b>'+rs(price(e.id,n))+'</b></span></div>'}).join("")}
+$("xadd").onclick=function(){var n=$("xn").value.trim(),p=Number($("xp").value);if(!n||!p)return;var e={id:"x"+Date.now(),name:n,w:$("xw").value==="w"};D.extra.push(e);D.prices[e.id]=p;$("xn").value="";$("xp").value="";regExtra();save();drawPrices();drawAll()};
+$("prices").onclick=function(e){var b=e.target.closest("button");if(!b||!b.dataset.rm)return;var k=b.dataset.rm;D.extra.forEach(function(x){if(x.id===k)x.hide=true});if(k.charAt(0)!=="x")D.hidden[k]=true;delete NAMES[k];delete cur[k];save();drawPrices();drawAll()};
+$("pm").insertAdjacentHTML("beforeend",'<button data-m="split" style="flex:1">➗ Split</button>');
+function updSplit(){var t=ctotal(cur),c=Number($("spc").value)||0;$("spu").textContent=pay==="split"?"UPI part: "+rs(Math.max(0,t-c)):""}
+$("spc").oninput=updSplit;
+var busy=false;
+function stat(){var n=(D.queue||[]).length;$("sst").textContent=!D.sheetUrl?"Sheet link not set yet.":n?n+" entries not sent yet (needs internet).":"All entries are sent to the sheet."}
+function flush(){if(busy||!D.sheetUrl||!D.queue||!D.queue.length){stat();return}busy=true;var p=D.queue[0];fetch(D.sheetUrl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(p)}).then(function(){D.queue.shift();save();busy=false;flush()},function(){busy=false;stat()})}
+function qpush(p){D.queue=D.queue||[];if(p.type==="summary")D.queue=D.queue.filter(function(q,i){return !(q.type==="summary"&&q.date===p.date&&!(busy&&i===0))});D.queue.push(p);save();flush()}
+function itemsText(x){var p=[];if(x.dosa)p.push(x.dosa+" dosa");if(x.idli)p.push(x.idli+" idli");if(x.porotta)p.push(x.porotta+" porotta");if(x.chicken)p.push(x.chicken+" g chicken");D.extra.forEach(function(e){var n=(x.q||{})[e.id];if(n)p.push(n+(e.w?" g ":" ")+e.name)});return p.join(", ")}
+function sheetOrder(x,dt){qpush({type:"order",id:x.id,date:dt||$("date").value,time:x.t,items:itemsText(x),pay:x.pay==="upi"?"UPI":x.pay==="split"?"Split":"Cash",cash:x.cashAmt!==undefined?x.cashAmt:(x.pay==="upi"?0:x.total),upi:x.upiAmt!==undefined?x.upiAmt:(x.pay==="upi"?x.total:0),total:x.total,raw:JSON.stringify({d:dt||$("date").value,o:x,ex:D.extra,pr:D.prices})});sendSummary(dt||$("date").value)}
+function sheetExp(x,dt){qpush({type:"expense",id:x.id,date:dt||$("date").value,name:x.n,amount:x.a,from:x.src==="upi"?"UPI":x.src==="own"?"Own pocket":x.till?"Till cash":"Paid separately",raw:JSON.stringify({d:dt||$("date").value,e:x})});sendSummary(dt||$("date").value)}
+function sheetDel(name,id){qpush({type:"delete",sheet:name,id:id});sendSummary($("date").value)}
+function sendSummary(k){var d=D.days[k]||{o:[],e:[],cash:""},s=0,u=0,ex=0,till=0;d.o.forEach(function(x){s+=x.total;u+=(x.upiAmt!==undefined?x.upiAmt:(x.pay==="upi"?x.total:0))});d.e.forEach(function(x){ex+=x.a;if(x.till)till+=x.a});var exp=s-u-till,cnt=d.cash===""?"":Number(d.cash);qpush({type:"summary",date:k,orders:d.o.length,sales:s,cashSales:s-u,upiSales:u,expenses:ex,profit:s-ex,expectedCash:exp,countedCash:cnt,diff:cnt===""?"":cnt-exp})}
+$("surl").value=D.sheetUrl||"";
+$("ssave").onclick=function(){var u=$("surl").value.trim();if(u&&u.indexOf("https://script.google.com/")!==0){$("sst").textContent="That does not look like a Google script link.";return}D.sheetUrl=u;save();flush();stat()};
+$("ssum").onclick=function(){sendSummary($("date").value);stat()};
+$("sall").onclick=function(){Object.keys(D.days).forEach(function(k){var d=D.days[k];d.o.forEach(function(x){sheetOrder(x,k)});d.e.forEach(function(x){sheetExp(x,k)});sendSummary(k)});stat()};
+window.addEventListener("online",flush);
+function skipDay(k){var d=D.days[k];if(!d)return;D.skip=D.skip||{};d.o.concat(d.e).forEach(function(x){D.skip[x.id]=1})}
+function loadSheet(silent){
+ if(!D.sheetUrl){if(!silent)$("sst").textContent="Save the sheet link first.";return}
+ if(busy||(D.queue||[]).length){if(!silent)$("sst").textContent="Some entries are still waiting to be sent. Try again when online.";return}
+ if(!silent)$("sst").textContent="Loading from sheet…";
+ fetch(D.sheetUrl).then(function(r){return r.json()}).then(function(j){
+  var no=0,ne=0,sk=D.skip||{};
+  function addEx(r){(r.ex||[]).forEach(function(e){if(!D.extra.some(function(z){return z.id===e.id})){D.extra.push(e);D.prices[e.id]=(r.pr||{})[e.id]||0}})}
+  function dd(k){return D.days[k]=D.days[k]||{o:[],e:[],cash:""}}
+  (j.orders||[]).forEach(function(s){try{var r=JSON.parse(s);if(sk[r.o.id])return;addEx(r);var d=dd(r.d);if(!d.o.some(function(x){return x.id===r.o.id})){d.o.push(r.o);no++}}catch(e){}});
+  (j.expenses||[]).forEach(function(s){try{var r=JSON.parse(s);if(sk[r.e.id])return;var d=dd(r.d);if(!d.e.some(function(x){return x.id===r.e.id})){d.e.push(r.e);ne++}}catch(e){}});
+  Object.keys(D.days).forEach(function(k){D.days[k].o.sort(function(a,b){return a.id-b.id})});
+  save();regExtra();drawPrices();drawAll();
+  if(!silent||no||ne)$("sst").textContent="Loaded "+no+" new orders and "+ne+" new expenses from the sheet.";
+ }).catch(function(){if(!silent)$("sst").textContent="Could not load. Check the internet, and that the Google script has the new code and is deployed as a new version."})
+}
+$("sload").onclick=function(){loadSheet(false)};
+document.addEventListener("visibilitychange",function(){if(!document.hidden)loadSheet(true)});
+setTimeout(function(){loadSheet(true)},1500);
+stat();flush();
+var BN={dosa:"Dosa",idli:"Idli",porotta:"Porotta",chicken:"Chicken pakoda"};
+function drawBack(){var l=[];Object.keys(D.hidden||{}).forEach(function(k){if(D.hidden[k])l.push([k,BN[k]])});(D.extra||[]).forEach(function(e){if(e.hide)l.push([e.id,esc(e.name)])});$("removed").innerHTML=l.length?'<h2>Removed items</h2>'+l.map(function(a){return '<div class="row"><span>'+a[1]+'</span><button data-back="'+a[0]+'">Add back</button></div>'}).join(""):""}
+$("removed").onclick=function(e){var b=e.target.closest("button");if(!b||!b.dataset.back)return;var k=b.dataset.back;if(D.hidden[k])D.hidden[k]=false;D.extra.forEach(function(x){if(x.id===k)x.hide=false});save();location.reload()};
+function bdata(){D.lastBackup=today();save();return JSON.stringify({app:"hotel-tracker",v:1,data:D})}
+function bnote(m){$("bmsg").textContent=m}
+bnote(D.lastBackup?"Last backup: "+D.lastBackup:"No backup taken yet.");
+$("bdl").onclick=function(){try{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bdata()],{type:"application/json"}));a.download="hotel-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove();bnote("Backup file saved in your Downloads. Last backup: "+today())}catch(e){bnote("Could not save the file. Use Copy backup text instead.")}};
+$("bcp").onclick=function(){var t=bdata();function fb(){$("btxt").value=t;$("btxt").select();bnote("Select and copy the text in the box below.")}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){bnote("Copied. Paste it into WhatsApp or notes. Last backup: "+today())},fb)}else fb()};
+$("bfile").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){$("btxt").value=r.result;bnote("File loaded. Tap Restore from backup, twice to confirm.")};r.readAsText(f)};
+arm($("bres"),"Restore from backup",function(){var o;try{o=JSON.parse($("btxt").value.trim())}catch(e){o=null}if(!o||o.app!=="hotel-tracker"||!o.data||!o.data.days){bnote("That is not a valid backup. Nothing was changed.");return}D=o.data;D.prices=D.prices||P;save();location.reload()});
+var pay="cash";
+function setPay(m){pay=m;$("sp").classList.toggle("hide",m!=="split");if(m!=="split")$("spc").value="";updSplit();[].forEach.call($("pm").children,function(x){x.classList.toggle("on",x.dataset.m===m)})}
+$("pm").onclick=function(e){var b=e.target.closest("button");if(b)setPay(b.dataset.m)};
+function arm(b,txt,fn){b.onclick=function(){if(b.dataset.a){fn();b.dataset.a="";b.textContent=txt;return}b.dataset.a="1";b.textContent="Tap again to confirm";setTimeout(function(){b.dataset.a="";b.textContent=txt},4000)}}
+arm($("clr"),"Clear this day’s data",function(){skipDay($("date").value);delete D.days[$("date").value];save();drawAll()});
+arm($("clrall"),"Clear ALL data",function(){Object.keys(D.days).forEach(skipDay);D.days={};save();drawAll()});
+regExtra();drawPrices();drawAll();
+</script></body></html>
